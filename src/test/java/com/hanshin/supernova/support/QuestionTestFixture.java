@@ -1,5 +1,6 @@
 package com.hanshin.supernova.support;
 
+import com.hanshin.supernova.auth.model.AuthUserImpl;
 import com.hanshin.supernova.community.domain.CommCounter;
 import com.hanshin.supernova.community.domain.Community;
 import com.hanshin.supernova.community.infrastructure.CommunityRepository;
@@ -48,13 +49,23 @@ public class QuestionTestFixture {
                 .build());
     }
 
+    /** JwtFilter 가 요청마다 만드는 것과 같은 형태의 인증 사용자 */
+    public static AuthUserImpl authUser(User user) {
+        return new AuthUserImpl(user.getId(), user.getEmail(), null, user.getAuthority());
+    }
+
     public static QuestionRequest aiRequestedQuestion(Long commId) {
+        return question(commId, true);
+    }
+
+    /** 비동기 처리가 테스트 사이에 겹쳐도 구분할 수 있도록 제목은 매번 다르게 만든다. */
+    public static QuestionRequest question(Long commId, boolean aiAnswerRequested) {
         return QuestionRequest.builder()
-                .title("광합성은 어떻게 일어나나요?")
+                .title("광합성 질문 " + UUID.randomUUID().toString().substring(0, 8))
                 .content("엽록체에서 일어나는 과정을 알고 싶어요.")
                 .commId(commId)
                 .hashtags(List.of())
-                .isAiAnswerRequested(true)
+                .isAiAnswerRequested(aiAnswerRequested)
                 .build();
     }
 

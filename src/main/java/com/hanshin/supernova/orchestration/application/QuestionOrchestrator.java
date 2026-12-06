@@ -58,6 +58,8 @@ public class QuestionOrchestrator {
         // 실제 Redis Stream 발행은 이 트랜잭션이 커밋된 뒤(AFTER_COMMIT)에 일어나므로
         // 컨슈머는 항상 커밋된 질문을 조회한다. 응답은 AI 답변 생성을 기다리지 않는다.
         if (request.isAiAnswerRequested()) {
+            // 처리율 제한은 비동기 컨슈머가 아닌 여기서 확인한다. 초과 시 429 응답, 질문 등록도 롤백된다.
+            aiAnswerService.consumeAiAnswerQuota(user);
             eventPublisher.publishEvent(new QuestionCreatedEvent(savedQuestion.getId(), user.getId()));
         }
 
@@ -111,10 +113,11 @@ public class QuestionOrchestrator {
     @Transactional(propagation = Propagation.REQUIRED)
     public void asynchronouslyCreateAiAnswerAndCommentAndNews(AuthUser user,
             Question savedQuestion) {
+        aiAnswerService.consumeAiAnswerQuota(user);
         CompletableFuture.runAsync(() -> {
             try {
                 AiAnswerResponse aiAnswerResponse = aiAnswerService.generateAiAnswer(
-                        user, savedQuestion.getTitle(), savedQuestion.getContent());
+                        savedQuestion.getTitle(), savedQuestion.getContent());
 
                 aiCommentService.createAiComment(
                         buildAiCommentRequest(savedQuestion.getId(), aiAnswerResponse.getAnswer()));

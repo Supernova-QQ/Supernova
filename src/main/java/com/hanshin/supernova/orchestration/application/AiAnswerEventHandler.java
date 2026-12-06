@@ -3,7 +3,6 @@ package com.hanshin.supernova.orchestration.application;
 import com.hanshin.supernova.ai_comment.application.AiAnswerService;
 import com.hanshin.supernova.ai_comment.dto.response.AiAnswerResponse;
 import com.hanshin.supernova.answer.infrastructure.AiCommentRepository;
-import com.hanshin.supernova.auth.model.AuthUserImpl;
 import com.hanshin.supernova.question.domain.Question;
 import com.hanshin.supernova.validation.QuestionValidator;
 import lombok.RequiredArgsConstructor;
@@ -37,8 +36,8 @@ public class AiAnswerEventHandler {
 
         Question question = questionValidator.getQuestionOrThrowIfNotExist(questionId);
 
+        // 처리율 제한은 질문 등록 시점(QuestionOrchestrator)에서 이미 차감했다.
         AiAnswerResponse aiAnswer = aiAnswerService.generateAiAnswer(
-                new AuthUserImpl(userId, null, null, null),
                 question.getTitle(), question.getContent());
 
         try {

@@ -1,6 +1,7 @@
 package com.hanshin.supernova.orchestration.application;
 
 import static com.hanshin.supernova.support.QuestionTestFixture.aiRequestedQuestion;
+import static com.hanshin.supernova.support.QuestionTestFixture.authUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -78,7 +79,7 @@ class AiAnswerAfterCommitTest extends IntegrationTestSupport {
             }
         }).when(aiCommentService).createAiComment(any());
 
-        AuthUser user = questioner::getId;
+        AuthUser user = authUser(questioner);
         TransactionTemplate outerTx = new TransactionTemplate(transactionManager);
 
         Long questionId = outerTx.execute(status -> {

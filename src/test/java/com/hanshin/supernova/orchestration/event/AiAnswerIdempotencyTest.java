@@ -4,6 +4,7 @@ import static com.hanshin.supernova.orchestration.event.AiAnswerStream.FIELD_QUE
 import static com.hanshin.supernova.orchestration.event.AiAnswerStream.FIELD_USER_ID;
 import static com.hanshin.supernova.orchestration.event.AiAnswerStream.STREAM_KEY;
 import static com.hanshin.supernova.support.QuestionTestFixture.aiRequestedQuestion;
+import static com.hanshin.supernova.support.QuestionTestFixture.authUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -16,11 +17,11 @@ import static org.mockito.Mockito.verify;
 
 import com.hanshin.supernova.ai_comment.dto.response.AiAnswerResponse;
 import com.hanshin.supernova.answer.infrastructure.AiCommentRepository;
-import com.hanshin.supernova.auth.model.AuthUserImpl;
 import com.hanshin.supernova.news.infrastructure.NewsRepository;
 import com.hanshin.supernova.orchestration.application.AiAnswerResultWriter;
 import com.hanshin.supernova.orchestration.application.QuestionOrchestrator;
 import com.hanshin.supernova.question.domain.Question;
+import com.hanshin.supernova.question.dto.request.QuestionRequest;
 import com.hanshin.supernova.question.infrastructure.QuestionRepository;
 import com.hanshin.supernova.support.IntegrationTestSupport;
 import com.hanshin.supernova.support.QuestionTestFixture;
@@ -69,8 +70,9 @@ class AiAnswerIdempotencyTest extends IntegrationTestSupport {
     @Test
     @DisplayName("같은 질문 메시지가 두 번 전달돼도 AI 댓글과 알림은 한 번만 생기고 GPT 도 한 번만 호출된다")
     void duplicatedMessageIsProcessedOnce() throws Exception {
+        QuestionRequest request = aiRequestedQuestion(commId);
         Long questionId = questionOrchestrator.createQuestionWithAiAnswer(
-                authUser(), aiRequestedQuestion(commId)).getQuestionId();
+                authUser(questioner), request).getQuestionId();
         assertThat(waitUntil(() -> aiCommentRepository.existsByQuestionId(questionId),
                 Duration.ofSeconds(10))).isTrue();
 
@@ -83,7 +85,7 @@ class AiAnswerIdempotencyTest extends IntegrationTestSupport {
         assertThat(aiCommentRepository.findAll())
                 .filteredOn(c -> c.getQuestionId().equals(questionId)).hasSize(1);
         assertThat(newsRepository.findAllByReceiverIdOrderByCreatedAtDesc(questioner.getId())).hasSize(1);
-        verify(chatGptAPIManager, times(1)).generateAiAnswer(anyString(), anyString());
+        verify(chatGptAPIManager, times(1)).generateAiAnswer(eq(request.getTitle()), anyString());
     }
 
     @Test
@@ -98,9 +100,5 @@ class AiAnswerIdempotencyTest extends IntegrationTestSupport {
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(newsRepository.findAllByReceiverIdOrderByCreatedAtDesc(questioner.getId()))
                 .as("AI 댓글 저장이 실패하면 알림도 함께 롤백된다").hasSize(1);
-    }
-
-    private AuthUserImpl authUser() {
-        return new AuthUserImpl(questioner.getId(), questioner.getEmail(), null, questioner.getAuthority());
     }
 }
