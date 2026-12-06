@@ -19,8 +19,19 @@ public class AiAnswerService {
 
     private final ChatGptAPIManager chatGptAPIManager;
 
+    /**
+     * AI 답변 생성 한도(사용자당 하루 5회)를 1회 차감한다. 토큰 차감은 RateLimitingAspect 가 수행하며,
+     * 한도를 넘으면 RateLimitExceededException(429)이 발생한다.
+     * AI 답변은 비동기 컨슈머에서 생성되므로, 사용자가 결과를 알 수 있도록 요청 처리(동기) 구간에서 호출한다.
+     */
     @RateLimit(key = "'createAIAnswerTest:user' + #user.id", limit = 5, period = 24 * 60 * 60)
-    public AiAnswerResponse generateAiAnswer(AuthUser user, String title, String content) {
+    public void consumeAiAnswerQuota(AuthUser user) {
+    }
+
+    /**
+     * 처리율 제한은 호출 측에서 {@link #consumeAiAnswerQuota(AuthUser)} 로 미리 확인한다.
+     */
+    public AiAnswerResponse generateAiAnswer(String title, String content) {
 
         try {
             return chatGptAPIManager.generateAiAnswer(title, content);

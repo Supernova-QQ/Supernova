@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface AiCommentRepository extends JpaRepository<AiComment, Long> {
 
     Optional<AiComment> findByQuestionId(Long questionId);
+
+    boolean existsByQuestionId(Long questionId);
 }

@@ -21,6 +21,9 @@ repositories {
 	mavenCentral()
 }
 
+// Docker Engine 29+ 는 API 1.44 미만 클라이언트를 거부하므로 Boot 3.2.5 기본(1.19.7)보다 높은 버전을 사용
+ext['testcontainers.version'] = '1.21.4'
+
 dependencies {
 
 	// spring
@@ -85,6 +88,7 @@ dependencies {
 
 	// test
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.testcontainers:junit-jupiter'
 }
 
 compileJava {

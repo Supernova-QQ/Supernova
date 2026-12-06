@@ -13,6 +13,7 @@ import com.hanshin.supernova.hashtag.dto.request.HashtagRequest;
 import com.hanshin.supernova.news.application.NewsService;
 import com.hanshin.supernova.news.domain.Type;
 import com.hanshin.supernova.news.dto.request.NewsRequest;
+import com.hanshin.supernova.orchestration.event.QuestionCreatedEvent;
 import com.hanshin.supernova.question.application.QuestionService;
 import com.hanshin.supernova.question.domain.Question;
 import com.hanshin.supernova.question.dto.request.QuestionRequest;
@@ -20,6 +21,7 @@ import com.hanshin.supernova.question.dto.response.QuestionSaveResponse;
 import com.hanshin.supernova.validation.QuestionValidator;
 import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ public class QuestionOrchestrator {
     private final AiCommentService aiCommentService;
     private final NewsService newsService;
     private final AiCommentRepository aiCommentRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 질문 등록과 함께 연관 기능 수행
@@ -51,9 +54,13 @@ public class QuestionOrchestrator {
         hashtagRequest.setHashtagNames(request.getHashtags());
         hashtagService.saveQuestionHashtag(savedQuestion.getId(), hashtagRequest, user);
 
-        // AI 답변이 요청되었을 경우 비동기적으로 생성
+        // AI 답변이 요청되었을 경우 이벤트 발행
+        // 실제 Redis Stream 발행은 이 트랜잭션이 커밋된 뒤(AFTER_COMMIT)에 일어나므로
+        // 컨슈머는 항상 커밋된 질문을 조회한다. 응답은 AI 답변 생성을 기다리지 않는다.
         if (request.isAiAnswerRequested()) {
-            asynchronouslyCreateAiAnswerAndCommentAndNews(user, savedQuestion);
+            // 처리율 제한은 비동기 컨슈머가 아닌 여기서 확인한다. 초과 시 429 응답, 질문 등록도 롤백된다.
+            aiAnswerService.consumeAiAnswerQuota(user);
+            eventPublisher.publishEvent(new QuestionCreatedEvent(savedQuestion.getId(), user.getId()));
         }
 
         return questionSaveResponse;
@@ -106,10 +113,11 @@ public class QuestionOrchestrator {
     @Transactional(propagation = Propagation.REQUIRED)
     public void asynchronouslyCreateAiAnswerAndCommentAndNews(AuthUser user,
             Question savedQuestion) {
+        aiAnswerService.consumeAiAnswerQuota(user);
         CompletableFuture.runAsync(() -> {
             try {
                 AiAnswerResponse aiAnswerResponse = aiAnswerService.generateAiAnswer(
-                        user, savedQuestion.getTitle(), savedQuestion.getContent());
+                        savedQuestion.getTitle(), savedQuestion.getContent());
 
                 aiCommentService.createAiComment(
                         buildAiCommentRequest(savedQuestion.getId(), aiAnswerResponse.getAnswer()));
@@ -151,7 +159,7 @@ public class QuestionOrchestrator {
                 findAiComment.getAiComment());
     }
 
-    private static AiCommentRequest buildAiCommentRequest(Long questionId,
+    static AiCommentRequest buildAiCommentRequest(Long questionId,
             String answer) {
         return AiCommentRequest.builder()
                 .questionId(questionId)
@@ -159,7 +167,7 @@ public class QuestionOrchestrator {
                 .build();
     }
 
-    private static NewsRequest buildNewsRequest(Question question) {
+    static NewsRequest buildNewsRequest(Question question) {
 
         // 알림에 제목 포함시키기
         String title = question.getTitle();
