@@ -5,6 +5,7 @@ import com.hanshin.supernova.answer.application.AiCommentService;
 import com.hanshin.supernova.orchestration.application.AiAnswerEventHandler;
 import java.time.Duration;
 import java.util.function.BooleanSupplier;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.mock.mockito.SpyBean;
@@ -24,6 +25,7 @@ import org.testcontainers.utility.DockerImageName;
  * 테스트가 다른 컨텍스트(실제 GPT 호출)에서 처리되는 일이 생긴다.
  */
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 public abstract class IntegrationTestSupport {
 
