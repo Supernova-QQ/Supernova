@@ -2,6 +2,7 @@ package com.hanshin.supernova.support;
 
 import com.hanshin.supernova.ai_comment.util.ChatGptAPIManager;
 import com.hanshin.supernova.answer.application.AiCommentService;
+import com.hanshin.supernova.orchestration.application.AiAnswerEventHandler;
 import java.time.Duration;
 import java.util.function.BooleanSupplier;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,6 +38,8 @@ public abstract class IntegrationTestSupport {
     protected ChatGptAPIManager chatGptAPIManager;
     @SpyBean
     protected AiCommentService aiCommentService;
+    @SpyBean
+    protected AiAnswerEventHandler aiAnswerEventHandler;
 
     @DynamicPropertySource
     static void redisProperties(DynamicPropertyRegistry registry) {
