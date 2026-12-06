@@ -26,7 +26,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -37,7 +36,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 커밋 지연 방법: 바깥 트랜잭션(TransactionTemplate) 안에서 질문 등록을 호출해 오케스트레이터의 트랜잭션이
  * 바깥 트랜잭션에 합류하게 하고, AI 댓글 저장 시도가 끝날 때까지(최대 3초) 커밋을 미룬다.
  */
-@Import(QuestionTestFixture.class)
 class AiAnswerAfterCommitTest extends IntegrationTestSupport {
 
     private static final Duration MAX_COMMIT_DELAY = Duration.ofSeconds(3);
