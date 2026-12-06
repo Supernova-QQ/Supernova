@@ -8,8 +8,6 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doAnswer;
 
 import com.hanshin.supernova.ai_comment.dto.response.AiAnswerResponse;
-import com.hanshin.supernova.ai_comment.util.ChatGptAPIManager;
-import com.hanshin.supernova.answer.application.AiCommentService;
 import com.hanshin.supernova.answer.infrastructure.AiCommentRepository;
 import com.hanshin.supernova.auth.model.AuthUser;
 import com.hanshin.supernova.community.domain.Community;
@@ -27,8 +25,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -53,11 +49,6 @@ class AiAnswerAfterCommitTest extends IntegrationTestSupport {
     private PlatformTransactionManager transactionManager;
     @Autowired
     private QuestionTestFixture fixture;
-
-    @MockBean
-    private ChatGptAPIManager chatGptAPIManager;
-    @SpyBean
-    private AiCommentService aiCommentService;
 
     private User questioner;
     private Community community;

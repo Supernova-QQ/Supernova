@@ -156,7 +156,7 @@ public class QuestionOrchestrator {
                 findAiComment.getAiComment());
     }
 
-    private static AiCommentRequest buildAiCommentRequest(Long questionId,
+    static AiCommentRequest buildAiCommentRequest(Long questionId,
             String answer) {
         return AiCommentRequest.builder()
                 .questionId(questionId)
@@ -164,7 +164,7 @@ public class QuestionOrchestrator {
                 .build();
     }
 
-    private static NewsRequest buildNewsRequest(Question question) {
+    static NewsRequest buildNewsRequest(Question question) {
 
         // 알림에 제목 포함시키기
         String title = question.getTitle();
